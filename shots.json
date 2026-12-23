@@ -1,6 +1,6 @@
 [
-  { "name": "1-grid.jpg", "query": "?shot=start&seed=1" },
-  { "name": "2-ink-boost.jpg", "query": "?shot=play&seed=1" },
+  { "name": "1-ink-boost.jpg", "query": "?shot=play&seed=1" },
+  { "name": "2-grid.jpg", "query": "?shot=start&seed=1" },
   { "name": "3-item-boxes.jpg", "query": "?shot=item&seed=1" },
   { "name": "4-finish.jpg", "query": "?shot=end&seed=1" }
 ]

@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>INKLINE GP — your drift line is the boost you ride</title>
+<title>INKLINE — the line you paint slips your rivals, then slips you</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#f3e5c8}#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style>
 </head><body>
-<canvas id="game" aria-label="INKLINE GP kart racer: drift to paint an ink line, release to ride it as boost, grab item boxes, finish first over three laps"></canvas>
+<canvas id="game" aria-label="INKLINE kart racer: the line you paint slips your rivals, then slips you — drift spends a finite ink tank, release ignites boost, your own old ink can spin you too"></canvas>
 <p id="status" role="status" aria-live="polite"></p>
 <script>
 'use strict';
@@ -17,7 +17,7 @@ let segments=[],trackLen=0;
 function lastY(){return segments.length?segments[segments.length-1].p2.world.y:0}
 function addSeg(curve,y){const n=segments.length;segments.push({index:n,curve,
  p1:{world:{y:lastY(),z:n*segLen},camera:{},screen:{}},p2:{world:{y,z:(n+1)*segLen},camera:{},screen:{}},
- sprites:[],cars:[],boxes:[],ink:null,slick:null,color:Math.floor(n/rumble)%2,looped:false,fog:0,clip:0});}
+ sprites:[],cars:[],boxes:[],ink:null,inkT:-99,slick:null,color:Math.floor(n/rumble)%2,looped:false,fog:0,clip:0});}
 function addRoad(enter,hold,leave,curve,y){const sy=lastY(),ey=sy+y*segLen,tot=enter+hold+leave;
  for(let n=0;n<enter;n++)addSeg(curve*(n/enter),lerp(sy,ey,n/tot));
  for(let n=0;n<hold;n++)addSeg(curve,lerp(sy,ey,(enter+n)/tot));
@@ -43,7 +43,7 @@ const NAMES=['YOU','MISO','PIP','JUNIPER','TALO','BRINE','OPAL','KESTREL'];
 const COLORS=['#ff5a47','#2ec4b6','#ffb703','#7b61c9','#3a86ff','#ef476f','#06d6a0','#f4842c'];
 let player,ais,state,raceTime,countT,msg,msgT,shake,finished,finalPos,confetti=[];
 function reset(){buildTrack();raceTime=0;countT=3.6;state='count';msg='';msgT=0;shake=0;finished=false;finalPos=0;confetti=[];
- player={dist:0,position:0,x:0,speed:0,steer:0,drift:0,ink:0,boost:0,item:null,shield:0,spin:0,lap:1,offroad:false};
+ player={dist:0,position:0,x:0,speed:0,steer:0,drift:0,ink:0,tank:100,ownCd:0,boost:0,item:null,shield:0,spin:0,lap:1,offroad:false};
  ais=[];const grid=[[-0.5,900],[0.5,900],[-0.5,1900],[0.5,1900],[-0.5,2900],[0.5,2900],[0,3900]];
  for(let i=0;i<7;i++)ais.push({i:i+1,name:NAMES[i+1],color:COLORS[i+1],dist:grid[i][1],offset:grid[i][0],
   speed:0,base:maxSpeed*(0.80+((i*37)%10)*0.016),lane:grid[i][0],spin:0,slipCd:0,wob:(i*1.7)%6.28});}
@@ -82,7 +82,7 @@ function update(dt){
  if(msgT>0)msgT-=dt;
  if(state==='count'){countT-=dt;const c=Math.ceil(countT);
   if(countT>0&&c!==update._c){update._c=c;beep(440,0.15,'square',0.08);}
-  if(countT<=0){state='race';flash('GO! Drift (SHIFT) paints ink — release to ride it');beep(880,0.3,'square',0.09);}return;}
+  if(countT<=0){state='race';flash('GO! Fresh ink boosts you — old ink slips everyone, even you');beep(880,0.3,'square',0.09);}return;}
  if(state!=='race')return;
  raceTime+=dt;
  const pSeg=findSeg(player.position),speedPct=player.speed/maxSpeed;
@@ -93,11 +93,14 @@ function update(dt){
  const dx=dt*2.1*speedPct;
  player.x=clamp(player.x+dx*steer,-2.4,2.4);
  player.x-=dx*speedPct*pSeg.curve*centrifugal;
- const wantDrift=keys['shift']&&Math.abs(steer)>0.25&&speedPct>0.42&&player.spin<=0;
+ const wantDrift=keys['shift']&&Math.abs(steer)>0.25&&speedPct>0.42&&player.spin<=0&&player.tank>1;
+ if(keys['shift']&&player.tank<=1&&player.spin<=0&&speedPct>0.42&&Math.abs(steer)>0.25&&raceTime%1<dt)flash('INK TANK EMPTY — ease off to refill');
  if(wantDrift){if(player.drift===0)beep(320,0.1,'sawtooth',0.04);
   player.drift=Math.min(1,player.drift+dt*1.4);player.ink=Math.min(1,player.ink+dt*0.55);
-  pSeg.ink=player.x;findSeg(player.position-segLen+trackLen).ink=player.x;
- }else{if(player.drift>0.25&&player.ink>0.18){player.boost=Math.max(player.boost,0.5+player.ink*1.5);
+  player.tank=Math.max(0,player.tank-dt*26);
+  pSeg.ink=player.x;pSeg.inkT=raceTime;
+  const prev=findSeg(player.position-segLen+trackLen);prev.ink=player.x;prev.inkT=raceTime;
+ }else{player.tank=Math.min(100,player.tank+dt*7);if(player.drift>0.25&&player.ink>0.18){player.boost=Math.max(player.boost,0.5+player.ink*1.5);
    flash('INK IGNITES — BOOST!');beep(990,0.3,'sawtooth',0.08);player.ink=0;}
   player.drift=Math.max(0,player.drift-dt*3);}
  const accel=keys['arrowup']||keys['w']||mouseDown,brake=keys['arrowdown']||keys['s'];
@@ -120,6 +123,10 @@ function update(dt){
  if(pSeg.slick!==null&&overlap(player.x,0.55,pSeg.slick,0.7,1)){
   if(player.shield>0){pSeg.slick=null;flash('BUBBLE POPPED THE SLICK');}
   else if(player.spin<=0){player.spin=1.2;pSeg.slick=null;flash('YOU SLIPPED ON INK!');beep(180,0.3,'square',0.08);}}
+ player.ownCd-=dt;
+ if(pSeg.ink!==null&&raceTime-pSeg.inkT>2.5&&player.drift<0.15&&player.boost<=0&&player.spin<=0&&player.ownCd<=0&&overlap(player.x,0.55,pSeg.ink,0.75,1)){
+  if(player.shield>0){player.ownCd=3;flash('BUBBLE SAVED YOU FROM YOUR OWN INK');}
+  else{player.spin=1.0;player.ownCd=4;flash('YOUR OWN INK SPUN YOU!');beep(170,0.3,'square',0.08);}}
  for(const a of ais){a.slipCd-=dt;
   if(a.spin>0){a.spin-=dt;a.speed=Math.max(maxSpeed*0.12,a.speed-maxSpeed*dt*0.8);}
   else{const gap=a.dist-player.dist;
@@ -304,17 +311,20 @@ function drawHUD(t){const pos=rank();
  if(player.ink>0||player.boost>0)rr(ix+4,iy+4,(iw-8)*(player.boost>0?1:player.ink),18,9,
   player.boost>0?'#ffb703':'#5ff2c8');
  txt(player.boost>0?'RIDING YOUR INK — BOOST!':
-     player.drift>0.15?'PAINTING INK… RELEASE TO IGNITE':
-     'DRIFT [SHIFT] PAINTS INK · RELEASE = BOOST',W/2,iy+13,14,'#173f3a');
+     player.tank<=1?'INK TANK EMPTY — EASE OFF TO REFILL':
+     player.drift>0.15?'PAINTING… TANK DRAINING · RELEASE TO IGNITE':
+     'DRIFT = PAINT · RELEASE = BOOST · OLD INK SLIPS EVERYONE — EVEN YOU',W/2,iy+13,14,'#173f3a');
+ rr(ix,iy-16,iw,9,5,'rgba(23,63,58,0.65)');rr(ix+2,iy-14,(iw-4)*player.tank/100,5,3,player.tank<25?'#ff5a47':'#5ff2c8');
+ txt('INK TANK',ix-8,iy-11,11,'#173f3a','right');
  txt(Math.round(player.speed/maxSpeed*148)+' km/h',W-96,H-56,30,'#173f3a');
  txt('↑ drive · ←→ steer · SHIFT drift · SPACE item · M mute',W/2,26,14,'rgba(23,63,58,0.75)');
  if(msgT>0){rr(W/2-330,86,660,44,22,'rgba(255,90,71,0.94)');txt(msg,W/2,108,21,'#fffdf4');}
  if(state==='count'){
-  txt('INKLINE GP',W/2,H*0.20,clamp(W*0.062,44,86),'#173f3a');
-  txt('your drift line is the boost you ride',W/2,H*0.20+58,clamp(W*0.024,18,32),'#ff5a47');
+  txt('INKLINE',W/2,H*0.20,clamp(W*0.062,44,86),'#173f3a');
+  txt('the line you paint slips your rivals, then slips you',W/2,H*0.20+58,clamp(W*0.024,18,32),'#ff5a47');
   txt(Math.ceil(countT)>0?String(Math.ceil(countT)):'GO!',W/2,H*0.42,120,'#ff5a47');
   rr(W/2-430,H*0.60,860,40,20,'rgba(23,63,58,0.88)');
-  txt('8 karts · 3 laps · ? boxes: TURBO / BUBBLE / INK SLICK / HORN · rivals slip on your ink',
+  txt('2.5s self-slip · 18 item boxes · 8 karts · 4 items · 3 laps · fresh ink boosts, old ink slips everyone',
    W/2,H*0.60+20,17,'#fffdf4');}
  if(state==='pause'){ctx.fillStyle='rgba(23,63,58,0.55)';ctx.fillRect(0,0,W,H);
   txt('PAUSED — P to resume',W/2,H/2,44,'#fffdf4');}
@@ -322,7 +332,7 @@ function drawHUD(t){const pos=rank();
   for(const c of confetti){c.y+=c.v*0.016;c.r+=0.05;ctx.save();ctx.translate(c.x*W,c.y*H);
    ctx.rotate(c.r);ctx.fillStyle=c.c;ctx.fillRect(-6,-3,12,6);ctx.restore();if(c.y>1.1)c.y=-0.05;}
   rr(W/2-360,H*0.24,720,300,28,'rgba(255,253,244,0.96)');
-  txt(finalPos===1?'🏆 YOU WIN THE INKLINE GP!':'FINISH — P'+finalPos+' OF 8',W/2,H*0.24+64,42,'#173f3a');
+  txt(finalPos===1?'🏆 YOU WIN INKLINE!':'FINISH — P'+finalPos+' OF 8',W/2,H*0.24+64,42,'#173f3a');
   txt('Time '+fmt(raceTime)+' · 3 laps · ink line ridden home',W/2,H*0.24+122,22,'#2f7f76');
   const order=[{name:'YOU',dist:player.dist},...ais].sort((a,b)=>b.dist-a.dist);
   txt(order.slice(0,4).map((r,i)=>(i+1)+' '+r.name).join('   ·   '),W/2,H*0.24+166,19,'#31405c');
@@ -332,15 +342,16 @@ function drawHUD(t){const pos=rank();
 const q=new URLSearchParams(location.search),shot=q.get('shot');
 if(shot==='play'||shot==='item'){state='race';countT=0;raceTime=74.3;
  player.dist=trackLen*1.42;player.position=player.dist%trackLen;player.speed=maxSpeed*0.97;
- player.x=-0.35;player.steer=-0.8;player.drift=0.9;player.ink=0.82;player.boost=1.2;player.lap=2;
+ player.x=-0.35;player.steer=-0.8;player.drift=0.9;player.ink=0.82;player.tank=46;player.boost=1.2;player.lap=2;
  player.item=shot==='item'?'BUBBLE':'TURBO';if(shot==='item')player.shield=5;
  const base=findSeg(player.position);
- for(let n=-14;n<2;n++)segments[(base.index+n+segments.length)%segments.length].ink=-0.35+Math.sin(n*0.55)*0.4;
- ais.forEach((a,i)=>{a.dist=player.dist+[5400,3800,-2600,-4400,-6200,7800,-8400][i];
-  a.offset=[-0.5,0.45,0.6,-0.6,0.1,-0.15,0.75][i];a.speed=a.base;});
+ for(let n=-14;n<26;n++){const sg=segments[(base.index+n+segments.length)%segments.length];sg.ink=-0.35+Math.sin(n*0.35)*0.25;sg.inkT=raceTime;}
+ ais.forEach((a,i)=>{a.dist=player.dist+[2600,5200,-2600,-4400,-6200,8600,-8400][i];
+  a.offset=[-0.35,0.45,0.6,-0.6,0.1,-0.15,0.75][i];a.speed=a.base;});
+ ais[0].spin=0.9;
  if(shot==='item')segments[(base.index+7)%segments.length].boxes=
   [{offset:-0.55,timer:0},{offset:0,timer:0},{offset:0.55,timer:0}];
- flash(shot==='item'?'BUBBLE SHIELD UP — ? BOXES AHEAD':'INK IGNITES — BOOST!');}
+ flash(shot==='item'?'BUBBLE SHIELD UP — ? BOXES AHEAD':'RIVAL SLIPPED ON YOUR INK!');}
 if(shot==='end'){state='finish';finished=true;finalPos=1;raceTime=168.4;player.dist=trackLen*3;
  player.position=player.dist%trackLen;player.lap=3;player.speed=maxSpeed*0.6;player.boost=1;
  ais.forEach((a,i)=>a.dist=player.dist-1800-i*1400);
