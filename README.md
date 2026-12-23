@@ -16,6 +16,10 @@ synthesized engine and pickup sounds.
 Controls: ↑/W drive, ↓/S brake, ←→/AD or mouse steer, SHIFT drift (paint ink),
 SPACE use item, P pause, M mute, R restart.
 
+Tip: a longer drift paints a longer ink line, so release late in the corner
+for a bigger boost — but rivals crossing your fresh ink spin out, so painting
+across the racing line defends your position while you accelerate away.
+
 ## Run it
 
 ```sh
