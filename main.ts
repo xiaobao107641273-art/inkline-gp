@@ -24,7 +24,7 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // INKLINE GP: your drift line is the boost you ride. The entrypoint only
 // packages the static game; all racing, ink and item logic lives in game/.
-const entryTitle = 'INKLINE GP — your drift line is the boost you ride';
+const entryTitle = 'INKLINE GP (8 karts, 3 laps) — your drift line is the boost you ride';
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
