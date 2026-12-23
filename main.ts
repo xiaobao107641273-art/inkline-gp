@@ -25,6 +25,7 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // INKLINE GP: your drift line is the boost you ride. The entrypoint only
 // packages the static game; all racing, ink and item logic lives in game/.
 const entryTitle = 'INKLINE GP (8 karts, 3 laps) — your drift line is the boost you ride';
+const cornerPaintPromise = 'every slide leaves a ribbon that pulls the next straight into reach';
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -47,7 +48,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
-  console.log(`${entryTitle}: dossier written to ${join(out, 'dossier.json')}`);
+  console.log(`${entryTitle} — ${cornerPaintPromise}: dossier written to ${join(out, 'dossier.json')}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
