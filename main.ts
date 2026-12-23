@@ -24,8 +24,8 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // INKLINE GP: your drift line is the boost you ride. The entrypoint only
 // packages the static game; all racing, ink and item logic lives in game/.
-const entryTitle = 'INKLINE — the line you paint slips your rivals, then slips you (2.5s self-slip, 18 item boxes, 8 karts, 4 items, 3 laps)';
-const cornerPaintPromise = 'every slide leaves a ribbon that pulls the next straight into reach';
+const entryTitle = 'INKLINE — the line you paint is the road your rivals slip on (960 ink segments, 18 item boxes, 8 karts, 4 items, 3 laps)';
+const cornerPaintPromise = 'painting drains a finite ink tank, rivals slip on the line, and your own old ink can spin you';
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
